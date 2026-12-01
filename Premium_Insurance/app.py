@@ -1,15 +1,16 @@
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from schema.user_input import UserInput
 from schema.prediction_response import PredictionResponse
 from model.predict import predict_output, model, MODEL_VERSION
+from fastapi.staticfiles import StaticFiles
 
 app = FastAPI()
 
 # human readable       
 @app.get('/')
 def home():
-    return {'message':'Insurance Premium Prediction API'}
+    return FileResponse("static/index.html")
 
 # machine readable
 @app.get('/health')
@@ -41,3 +42,7 @@ def predict_premium(data: UserInput):
     except Exception as e:
 
         return JSONResponse(status_code=500, content=str(e))
+
+
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
