@@ -1,121 +1,316 @@
-# Premium Insurance Category Prediction
+ <div align="center">
 
-A machine-learning-powered web application that predicts a user's insurance premium category — **Low, Medium, or High** — from demographic, lifestyle, and financial information.
+# 🛡️ Premium Insurance Category Prediction
 
-The project focuses on building a **FastAPI backend** that validates user input, derives model features, runs a trained classification pipeline, and returns a prediction with confidence and class probabilities. A lightweight web interface provides a convenient way to submit inputs and view the result.
+**A machine-learning application that predicts an insurance premium category through a FastAPI backend and a web-based interface.**
+
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Scikit-learn](https://img.shields.io/badge/Scikit--learn-Machine%20Learning-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![Pydantic](https://img.shields.io/badge/Pydantic-Data%20Validation-E92063?logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
+
+[**API Documentation**](http://127.0.0.1:8000/docs) · [**Health Check**](http://127.0.0.1:8000/health)
+
+</div>
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Prediction Workflow](#prediction-workflow)
+  - [Input Validation and Feature Engineering](#input-validation-and-feature-engineering)
+  - [Model Inference](#model-inference)
+  - [Prediction Output](#prediction-output)
+- [System Architecture](#system-architecture)
+- [Application Workflow](#application-workflow)
+- [Technology Stack](#technology-stack)
+- [Repository Structure](#repository-structure)
+- [Getting Started](#getting-started)
+- [API Endpoints](#api-endpoints)
+- [Request and Response Examples](#request-and-response-examples)
+- [Configuration and Notes](#configuration-and-notes)
+- [Limitations and Future Improvements](#limitations-and-future-improvements)
+- [Acknowledgements](#acknowledgements)
+- [License](#license)
+
+---
+
+## Overview
+
+**Premium Insurance Category Prediction** is a machine-learning application that classifies a user’s insurance premium category as **Low, Medium, or High** based on demographic, lifestyle, and financial information.
+
+The project focuses on integrating a trained machine-learning model with a **FastAPI backend**. The API validates incoming data, derives additional features, prepares the input for the model, and returns a prediction along with confidence and class-probability information.
+
+A web interface provides a convenient way to enter user details and view the prediction. The frontend was generated with an AI coding tool; the primary development focus of this project is the backend API and its machine-learning integration.
 
 ## Screenshots
 
 ### Low Premium Prediction
 
-![Low premium prediction](screenshots/screenshot1.png)
+![Premium prediction interface showing a Low premium result](screenshots/screenshot1.png)
 
 ### Medium Premium Prediction
 
-![Medium premium prediction](screenshots/screenshot2.png)
+![Premium prediction interface showing a Medium premium result](screenshots/screenshot2.png)
 
-> Make sure the screenshot files are placed in the `screenshots/` directory and use the filenames shown above. If they have a different image extension, update the paths accordingly.
+The screenshots show the application interface, including user-input fields, the predicted category, confidence information, and class-probability visualization.
 
 ## Features
 
-- **FastAPI backend** with separate routes for the web interface, health check, and prediction.
-- **Pydantic input validation** for age, height, weight, income, smoking status, city, and occupation.
-- **Computed features** generated from user input:
-  - Body Mass Index (BMI)
-  - Age group
-  - Lifestyle risk
-  - City tier
-- **Machine-learning inference** using a serialized scikit-learn pipeline.
-- **Prediction confidence** and probability estimates for each premium category.
-- **Interactive frontend** for entering user details and viewing the prediction.
-- **Health endpoint** that reports API status, model version, and whether the model is loaded.
+- FastAPI backend for machine-learning inference.
+- Pydantic-based request validation.
+- Computed features derived from raw user details.
+- BMI calculation from height and weight.
+- Age-group classification.
+- Lifestyle-risk classification using smoking status and BMI.
+- City-tier assignment using configured city lists.
+- Scikit-learn model loaded from a serialized Pickle artifact.
+- Prediction confidence and class probabilities.
+- Health-check endpoint with API status and model version.
+- Web interface served by FastAPI.
+- Separate modules for request schema, response schema, and prediction logic.
 
-## Technology Stack
+## Prediction Workflow
 
-| Component | Technologies |
+The application uses a trained classification pipeline to map user details to a premium category. The model receives engineered features rather than relying only on the raw form values.
+
+### Input Validation and Feature Engineering
+
+The `UserInput` Pydantic model defines and validates the request fields.
+
+| Field | Description |
 |---|---|
-| Backend API | Python, FastAPI |
-| Input validation | Pydantic |
-| Data processing | Pandas |
-| Machine learning | scikit-learn, Random Forest |
-| Preprocessing | ColumnTransformer, OneHotEncoder |
-| Model serialization | Pickle |
-| Frontend | HTML, CSS, JavaScript |
-| Server | Uvicorn |
-
-## How It Works
-
-The application follows a simple inference workflow:
-
-1. The user submits personal and lifestyle details through the web interface or API.
-2. FastAPI receives the request and validates it using the `UserInput` Pydantic model.
-3. The model computes derived features such as BMI, age group, lifestyle risk, and city tier.
-4. The backend prepares the feature set expected by the trained model.
-5. The serialized scikit-learn pipeline predicts the premium category and class probabilities.
-6. The API returns the prediction, confidence score, and probability distribution.
-
-## Backend Design
-
-### 1. Input Validation and Feature Engineering
-
-The `UserInput` model defines the accepted request fields and validates their values.
-
-| Input | Validation / purpose |
-|---|---|
-| `age` | Integer greater than 0 and less than 120 |
-| `weight` | Positive numeric value, in kilograms |
-| `height` | Positive numeric value below 2.5, in metres |
-| `income_lpa` | Positive annual income, in lakhs |
-| `smoker` | Boolean |
+| `age` | User’s age; must be greater than 0 and less than 120 |
+| `weight` | User’s weight in kilograms; must be positive |
+| `height` | User’s height in metres; must be positive and less than 2.5 |
+| `income_lpa` | Annual income in lakhs; must be positive |
+| `smoker` | Whether the user smokes |
 | `city` | City name, normalized by trimming whitespace and applying title case |
-| `occupation` | Restricted to the supported occupation values |
+| `occupation` | Must match one of the supported occupation categories |
 
-The model also calculates these fields automatically:
+The schema also defines computed fields:
 
-- **BMI:** `weight / height²`
-- **Age group:** `young`, `adult`, `middle_aged`, or `senior`
-- **Lifestyle risk:** `low`, `medium`, or `high`, based on smoking status and BMI
-- **City tier:** `1`, `2`, or `3`, based on the configured city lists
+| Computed feature | Logic |
+|---|---|
+| `bmi` | `weight / height²` |
+| `age_group` | Categorizes age as `young`, `adult`, `middle_aged`, or `senior` |
+| `lifestyle_risk` | Derives `low`, `medium`, or `high` from smoking status and BMI |
+| `city_tier` | Assigns tier 1, 2, or 3 using the configured city lists |
 
-These computed fields allow the API to transform raw user details into the features used by the model.
+The lifestyle-risk rules currently implemented are:
 
-### 2. Prediction Pipeline
+- **High:** user smokes and BMI is greater than 30.
+- **Medium:** user smokes, or BMI is greater than 27.
+- **Low:** neither condition applies.
 
-The model notebook builds a scikit-learn pipeline using:
+The age groups are:
 
-- `ColumnTransformer` to process categorical and numeric features
-- `OneHotEncoder` for categorical features
-- `RandomForestClassifier` for classification
+- `young`: below 25
+- `adult`: 25 to below 45
+- `middle_aged`: 45 to below 60
+- `senior`: 60 and above
 
-The model uses the following features:
+City-tier assignment is based on the city lists in `config/city_tier.py`. Cities not found in either configured list are assigned tier 3.
 
-`bmi`, `age_group`, `lifestyle_risk`, `city_tier`, `income_lpa`, and `occupation`
+### Model Inference
 
-The target variable is `insurance_premium_category`.
+The prediction logic is implemented in `model/predict.py`.
 
-The notebook splits the dataset into training and testing sets using an 80/20 split and a fixed random state of `42`. The trained pipeline is serialized using Pickle and loaded by the backend for inference.
+The backend:
 
-### 3. Prediction Response
+1. Loads the serialized model from `model/model.pkl`.
+2. Receives the engineered feature dictionary.
+3. Converts the dictionary into a one-row Pandas DataFrame.
+4. Uses the model to predict the premium category.
+5. Calls `predict_proba()` to obtain class probabilities.
+6. Associates each probability with its corresponding model class.
+7. Returns the predicted category, confidence, and probability distribution.
 
-The prediction function returns:
+The model version is currently defined as `1.0.0`.
+
+### Prediction Output
+
+The prediction function returns three main values:
 
 | Field | Description |
 |---|---|
 | `predicted_category` | Predicted premium category |
 | `confidence` | Probability associated with the predicted class |
-| `class_probabilities` | Probability distribution across the model's classes |
+| `class_probabilities` | Probability for each class returned by the model |
 
-The probabilities are rounded to four decimal places.
+The confidence and class probabilities are rounded to four decimal places.
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    U[User] --> UI[Web Interface]
+    UI -->|POST /predict| API[FastAPI Backend]
+
+    API --> SCHEMA[UserInput Schema]
+    SCHEMA --> VALID[Input Validation]
+    VALID --> FEATURES[Computed Features]
+
+    FEATURES --> PREDICT[Prediction Module]
+    PREDICT --> MODEL[Serialized ML Model]
+    MODEL --> RESULT[Prediction and Probabilities]
+
+    RESULT --> RESPONSE[Prediction Response]
+    RESPONSE --> UI
+
+    UI -->|GET /health| HEALTH[Health Check]
+    HEALTH --> STATUS[API Status and Model Version]
+```
+
+### Component Responsibilities
+
+| Component | Responsibility |
+|---|---|
+| `app.py` | Creates the FastAPI application, serves the frontend, and defines API routes |
+| `schema/user_input.py` | Validates user input and calculates derived features |
+| `schema/prediction_response.py` | Defines the prediction response structure |
+| `model/predict.py` | Loads the model and performs inference |
+| `model/model.pkl` | Serialized trained machine-learning model |
+| `config/city_tier.py` | Stores the city lists used for city-tier assignment |
+| `static/` | Contains the frontend files served by FastAPI |
+
+## Application Workflow
+
+1. The user opens the web application.
+2. The frontend collects age, income, weight, height, city, occupation, and smoking status.
+3. The frontend submits the information to `POST /predict`.
+4. FastAPI validates the request using the `UserInput` model.
+5. Pydantic computes BMI, age group, lifestyle risk, and city tier.
+6. The backend creates the feature dictionary expected by the model.
+7. The prediction module runs the trained model and obtains class probabilities.
+8. FastAPI returns the prediction result.
+9. The frontend displays the predicted premium category and confidence information.
+
+## Technology Stack
+
+| Area | Technologies |
+|---|---|
+| Language | Python |
+| Backend API | FastAPI |
+| Data validation | Pydantic |
+| Data processing | Pandas |
+| Machine learning | Scikit-learn |
+| Model serialization | Pickle |
+| Frontend | HTML, CSS, JavaScript |
+| ASGI server | Uvicorn |
+
+## Repository Structure
+
+```text
+Premium_Insurance/
+│
+├── app.py
+├── requirements.txt
+│
+├── config/
+│   └── city_tier.py
+│
+├── data/
+│
+├── model/
+│   ├── model.pkl
+│   └── predict.py
+│
+├── notebooks/
+│   └── model.ipynb
+│
+├── schema/
+│   ├── user_input.py
+│   └── prediction_response.py
+│
+├── static/
+│   └── index.html
+│
+├── screenshots/
+│   ├── screenshot1.png
+│   └── screenshot2.png
+│
+└── README.md
+```
+
+The screenshot filenames and extensions in this tree should match the actual files in your `screenshots/` folder.
+
+## Getting Started
+
+### Prerequisites
+
+- Python installed.
+- Git and pip.
+- The project files, including the trained model artifact.
+
+### 1. Navigate to the Project Directory
+
+If you have cloned the mini-project collection:
+
+```bash
+cd FastAPI-Mini-Projects/Premium_Insurance
+```
+
+### 2. Create and Activate a Virtual Environment
+
+**Windows — Command Prompt:**
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+**Windows — PowerShell:**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+**macOS / Linux:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install Dependencies
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### 4. Start the FastAPI Application
+
+Run the following command from the `Premium_Insurance` directory:
+
+```bash
+uvicorn app:app --reload
+```
+
+The application will be available at:
+
+- Web application: `http://127.0.0.1:8000`
+- Interactive API documentation: `http://127.0.0.1:8000/docs`
+- Health check: `http://127.0.0.1:8000/health`
 
 ## API Endpoints
 
-### `GET /`
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/` | Serves the web interface |
+| `GET` | `/health` | Returns API status, model version, and model-loading status |
+| `POST` | `/predict` | Validates user input and predicts the premium category |
 
-Serves the frontend HTML page.
+### Health Check
 
-### `GET /health`
-
-Returns the API status, model version, and model-loading status.
+```http
+GET /health
+```
 
 Example response:
 
@@ -127,11 +322,14 @@ Example response:
 }
 ```
 
-### `POST /predict`
+## Request and Response Examples
 
-Accepts user details and returns the predicted premium category.
+### Prediction Request
 
-Example request:
+```http
+POST /predict
+Content-Type: application/json
+```
 
 ```json
 {
@@ -145,9 +343,11 @@ Example request:
 }
 ```
 
-The API derives the model features from these values before performing inference.
+The backend derives BMI, age group, lifestyle risk, and city tier from the submitted values before passing the features to the model.
 
-Example prediction payload:
+### Prediction Result
+
+The prediction module returns data in this form:
 
 ```json
 {
@@ -161,100 +361,46 @@ Example prediction payload:
 }
 ```
 
-The values above illustrate the response format; actual results depend on the submitted input and the trained model.
+This is an illustrative response format. The actual prediction and probabilities depend on the input and the trained model.
 
-## Project Structure
+## Configuration and Notes
 
-```text
-Premium_Insurance/
-├── app.py
-├── requirements.txt
-├── config/
-│   └── city_tier.py
-├── data/
-├── model/
-│   ├── model.pkl
-│   └── predict.py
-├── notebooks/
-│   └── model.ipynb
-├── schema/
-│   ├── user_input.py
-│   └── prediction_response.py
-├── static/
-│   └── index.html
-└── screenshots/
-    ├── screenshot1.png
-    └── screenshot2.png
-```
+- **Model artifact:** The backend loads `model/model.pkl` when the prediction module is imported.
+- **Model version:** The current version is defined as `1.0.0` in `model/predict.py`.
+- **Input categories:** The `occupation` field accepts only the values declared in the `UserInput` schema.
+- **City tiers:** City classification depends on the lists maintained in `config/city_tier.py`.
+- **BMI:** BMI is used as one of the model features and as part of the lifestyle-risk rule. It is not a medical assessment.
+- **Dataset:** The dataset is limited in size, so model performance and generalization may be constrained.
+- **Git ignore:** The project uses the shared `.gitignore` at the mini-project collection’s root; it is not repeated in this project’s structure.
 
-The `model.pkl` file is the serialized machine-learning pipeline used for prediction. The `schema/` directory contains the request and response models, while `config/` contains the city-tier configuration.
+## Limitations and Future Improvements
 
-## Run Locally
+- Evaluate the model on a larger and more representative dataset.
+- Add documented evaluation metrics and model-validation results.
+- Add automated tests for the request schema, feature engineering, prediction module, and API endpoints.
+- Use a consistent error-response schema for failed predictions.
+- Add structured logging and monitoring.
+- Add model versioning and more systematic artifact management.
+- Consider authentication and request protection before exposing the API publicly.
+- Improve the separation of frontend assets if the interface grows.
 
-### 1. Clone the repository
+These are possible future improvements, not features currently implemented.
 
-```bash
-git clone https://github.com/CodeSterAbhi/FastAPI-Mini-Projects.git
-cd FastAPI-Mini-Projects/Premium_Insurance
-```
+## Acknowledgements
 
-### 2. Create and activate a virtual environment
+- [FastAPI](https://fastapi.tiangolo.com/) for the backend API framework.
+- [Pydantic](https://docs.pydantic.dev/) for request validation and computed fields.
+- [Scikit-learn](https://scikit-learn.org/) for the machine-learning pipeline.
+- [Pandas](https://pandas.pydata.org/) for preparing model input data.
 
-```bash
-python -m venv .venv
-```
+## License
 
-On Windows:
+No license has been specified for this project. Unless a license is added, the repository’s reuse and redistribution terms are not explicitly granted.
 
-```bash
-.venv\Scripts\activate
-```
+---
 
-### 3. Install dependencies
+<div align="center">
 
-```bash
-pip install -r requirements.txt
-```
+**Built by [CodeSterAbhi](https://github.com/CodeSterAbhi)**
 
-### 4. Start the FastAPI server
-
-```bash
-uvicorn app:app --reload
-```
-
-### 5. Open the application
-
-- Web application: `http://127.0.0.1:8000`
-- Interactive API documentation: `http://127.0.0.1:8000/docs`
-- Health check: `http://127.0.0.1:8000/health`
-
-## Dataset and Limitations
-
-This project uses a relatively small dataset. The model's predictions should therefore be treated as a **demonstration of a machine-learning inference workflow**, not as a reliable insurance underwriting decision.
-
-The application does not replace professional insurance assessment. Its output depends on the dataset, feature engineering rules, and trained model.
-
-## Possible Improvements
-
-- Add automated tests for input validation, prediction logic, and API routes.
-- Improve error handling and return consistent error response schemas.
-- Add model evaluation details and documented metrics.
-- Track model versions and manage model artifacts more systematically.
-- Add authentication and request monitoring if the application is exposed publicly.
-- Expand and validate the dataset before using the model for real-world decisions.
-
-## Learning Outcomes
-
-This project demonstrates practical experience with:
-
-- Designing REST endpoints using FastAPI
-- Validating request data with Pydantic
-- Creating computed fields and feature-engineering rules
-- Integrating a trained scikit-learn pipeline into an API
-- Returning class predictions and probability estimates
-- Serving a frontend through FastAPI's static-file support
-- Organizing a machine-learning application into separate modules
-
-## Disclaimer
-
-This project is intended for educational and portfolio purposes. It is not an official insurance product and should not be used to make financial, medical, or underwriting decisions.
+</div>
